@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.kanalordu.iptv'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.kanalordu.iptv"
+        // Android 4.1 ve üzeri eski TV / TV kutularında çalışır
+        minSdk 16
+        targetSdk 28
+        versionCode 1
+        versionName "1.0"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Kolay kurulum için release de debug anahtarıyla imzalanır
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+// Dış kütüphane yok: oynatma Android'in kendi VideoView/MediaPlayer'ı ile yapılır.
