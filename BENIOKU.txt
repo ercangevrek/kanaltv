@@ -1,0 +1,30 @@
+KANAL TV – Eski Android TV için IPTV oynatıcı
+=============================================
+
+Özellikler
+- Android 4.1 ve üzeri (eski Android TV ve TV kutuları)
+- Dış kütüphane yok, cihazın kendi oynatıcısıyla çalışır (m3u8/HLS, http, rtsp)
+- Kanal listesi uygulamanın içinde: app/src/main/assets/kanallar.m3u
+- İsterseniz TV'de Menü tuşuyla internetteki bir M3U liste adresi girilebilir
+- Açılışta son izlenen kanaldan başlar, yayın koparsa 5 kez kendisi yeniden bağlanır
+
+Kumanda
+- Yukarı/Aşağı veya CH+/CH-  : kanal değiştir
+- OK veya Sol ok             : kanal listesini aç
+- Sağ ok                     : listeyi kapat / kanal adını göster
+- Rakam tuşları              : kanal numarasına git
+- Menü                       : liste adresi ayarı
+- Geri (liste açıkken) x2    : çıkış
+
+Linkleri eklemek
+kanallar.m3u dosyasını açın, her kanal için:
+  #EXTINF:-1,Kanal Adı
+  http://yayin-linki/...m3u8
+
+APK yapmak
+1. Android Studio'yu kurun (ücretsiz).
+2. File > Open ile KanalTV klasörünü açın, Gradle senkronunun bitmesini bekleyin.
+3. Build > Build Bundle(s) / APK(s) > Build APK(s)
+4. APK: app/build/outputs/apk/debug/app-debug.apk
+5. USB belleğe atıp TV'de dosya yöneticisiyle kurun
+   (Ayarlar > Güvenlik > Bilinmeyen kaynaklar açık olmalı).
