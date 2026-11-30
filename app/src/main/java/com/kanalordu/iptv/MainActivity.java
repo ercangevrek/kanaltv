@@ -29,10 +29,21 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.VideoView;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.os.Environment;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -49,6 +60,8 @@ public class MainActivity extends Activity {
     private static final String PREFS = "iptv";
     private static final String KEY_LAST = "last_index";
     private static final String KEY_URL = "playlist_url";
+    private static final String SAVED_LIST = "liste.m3u";
+    private static final int REQ_STORAGE = 7;
 
     private final Handler handler = new Handler();
     private final List<Channel> channels = new ArrayList<Channel>();
@@ -116,6 +129,15 @@ public class MainActivity extends Activity {
         listView.setDivider(new ColorDrawable(0x22FFFFFF));
         listView.setDividerHeight(1);
         listView.setItemsCanFocus(false);
+
+        // Listenin en üstünde her zaman görünen "Liste yükle" satırı (Menü tuşu olmayan kumandalar için)
+        TextView header = new TextView(this);
+        header.setText("+  Liste yükle (USB / dosya / internet)");
+        header.setTextColor(0xFF81D4FA);
+        header.setTextSize(18);
+        header.setPadding(dp(10), dp(12), dp(10), dp(12));
+        listView.addHeaderView(header, null, true);
+
         adapter = new ArrayAdapter<Channel>(this, android.R.layout.simple_list_item_1, channels) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
@@ -132,7 +154,12 @@ public class MainActivity extends Activity {
         listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> p, View v, int pos, long id) {
-                play(pos);
+                int index = pos - listView.getHeaderViewsCount();
+                if (index < 0) {
+                    showSettings();
+                    return;
+                }
+                play(index);
                 hideList();
             }
         });
@@ -140,7 +167,7 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         TextView hint = new TextView(this);
-        hint.setText("OK: oynat   Menü: ayarlar   Geri x2: çıkış");
+        hint.setText("OK: oynat   Sağ ok: listeyi kapat   Geri x2: çıkış");
         hint.setTextColor(0x99FFFFFF);
         hint.setTextSize(13);
         hint.setPadding(dp(8), dp(8), 0, 0);
@@ -222,12 +249,13 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------ Kanal listesi
 
     private void loadChannels() {
-        // 1) Uygulamanın içine gömülü liste
+        // 1) Daha önce dosyadan yüklenmiş liste varsa o, yoksa uygulamanın içine gömülü liste
         try {
-            InputStream in = getAssets().open("kanallar.m3u");
+            File saved = new File(getFilesDir(), SAVED_LIST);
+            InputStream in = saved.exists() ? new FileInputStream(saved) : getAssets().open("kanallar.m3u");
             setChannels(PlaylistParser.parse(in));
         } catch (Exception e) {
-            toast("Gömülü liste okunamadı");
+            toast("Kanal listesi okunamadı");
         }
         startLastChannel();
 
@@ -304,7 +332,7 @@ public class MainActivity extends Activity {
         retryCount = 0;
         prefs().edit().putInt(KEY_LAST, index).apply();
         adapter.notifyDataSetChanged();
-        listView.setSelection(index);
+        listView.setSelection(index + listView.getHeaderViewsCount());
         startStream();
         showInfo((index + 1) + ". " + channels.get(index).name);
     }
@@ -355,7 +383,7 @@ public class MainActivity extends Activity {
     private void showList() {
         listPanel.setVisibility(View.VISIBLE);
         listView.requestFocus();
-        if (current >= 0) listView.setSelection(current);
+        listView.setSelection(Math.max(current, 0) + (current >= 0 ? listView.getHeaderViewsCount() : 0));
     }
 
     private void hideList() {
@@ -392,6 +420,173 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------------ Ayarlar
 
     private void showSettings() {
+        String[] items = {
+                "USB bellekten / dosyadan yükle (.m3u, .m3u8)",
+                "İnternet adresinden yükle (URL)",
+                "Uygulamadaki varsayılan listeye dön"
+        };
+        new AlertDialog.Builder(this)
+                .setTitle("Kanal listesi yükle")
+                .setItems(items, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        if (which == 0) openFileBrowser();
+                        else if (which == 1) showUrlDialog();
+                        else {
+                            new File(getFilesDir(), SAVED_LIST).delete();
+                            prefs().edit().remove(KEY_URL).putInt(KEY_LAST, 0).apply();
+                            current = -1;
+                            loadChannels();
+                        }
+                    }
+                })
+                .setNegativeButton("İptal", null)
+                .show();
+    }
+
+    // ----------------------------------------------------- Dosyadan liste yükleme
+
+    private void openFileBrowser() {
+        if (android.os.Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQ_STORAGE);
+            return;
+        }
+        showDir(null);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_STORAGE) {
+            if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) showDir(null);
+            else toast("Dosyaları okuma izni verilmedi");
+        }
+    }
+
+    /** dir == null ise USB ve hafıza konumlarını listeler. */
+    private void showDir(final File dir) {
+        final List<File> targets = new ArrayList<File>();
+        final List<String> labels = new ArrayList<String>();
+
+        if (dir == null) {
+            String[] roots = {
+                    Environment.getExternalStorageDirectory().getAbsolutePath(),
+                    "/storage", "/mnt", "/mnt/usb_storage", "/mnt/media_rw", "/mnt/sda1", "/mnt/usb"
+            };
+            for (String r : roots) {
+                File f = new File(r);
+                if (f.isDirectory() && !containsPath(targets, f)) {
+                    targets.add(f);
+                    labels.add(r);
+                }
+            }
+        } else {
+            File parent = dir.getParentFile();
+            targets.add(parent != null && parent.canRead() ? parent : null);
+            labels.add(".. (üst klasör)");
+
+            File[] files = dir.listFiles();
+            if (files == null) {
+                toast("Bu klasör okunamadı");
+                files = new File[0];
+            }
+            Arrays.sort(files, new Comparator<File>() {
+                @Override
+                public int compare(File a, File b) {
+                    if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
+                    return a.getName().compareToIgnoreCase(b.getName());
+                }
+            });
+            for (File f : files) {
+                if (f.getName().startsWith(".")) continue;
+                if (f.isDirectory()) {
+                    targets.add(f);
+                    labels.add("[" + f.getName() + "]");
+                } else if (isPlaylistFile(f.getName())) {
+                    targets.add(f);
+                    labels.add(f.getName());
+                }
+            }
+        }
+
+        if (targets.isEmpty()) {
+            toast("USB bellek veya hafıza bulunamadı");
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle(dir == null ? "Konum seçin" : dir.getAbsolutePath())
+                .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface d, int which) {
+                        File t = targets.get(which);
+                        if (t == null || t.isDirectory()) showDir(t);
+                        else loadFile(t);
+                    }
+                })
+                .setNegativeButton("İptal", null)
+                .show();
+    }
+
+    private static boolean containsPath(List<File> list, File f) {
+        for (File x : list) if (x.getAbsolutePath().equals(f.getAbsolutePath())) return true;
+        return false;
+    }
+
+    private static boolean isPlaylistFile(String name) {
+        String n = name.toLowerCase();
+        return n.endsWith(".m3u") || n.endsWith(".m3u8") || n.endsWith(".txt");
+    }
+
+    private void loadFile(final File file) {
+        spinner.setVisibility(View.VISIBLE);
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                List<Channel> result = null;
+                try {
+                    // Dosyayı oku, kanalları çıkar ve bir kopyasını uygulamaya kaydet
+                    FileInputStream in = new FileInputStream(file);
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    byte[] b = new byte[8192];
+                    int n;
+                    while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                    in.close();
+                    byte[] data = buf.toByteArray();
+                    result = PlaylistParser.parse(new ByteArrayInputStream(data));
+                    if (!result.isEmpty()) {
+                        FileOutputStream out = new FileOutputStream(new File(getFilesDir(), SAVED_LIST));
+                        out.write(data);
+                        out.close();
+                    }
+                } catch (Exception e) {
+                    result = null;
+                }
+                final List<Channel> fResult = result;
+                handler.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        spinner.setVisibility(View.GONE);
+                        if (fResult == null) {
+                            toast("Dosya okunamadı");
+                        } else if (fResult.isEmpty()) {
+                            toast("Dosyada kanal bulunamadı");
+                        } else {
+                            prefs().edit().remove(KEY_URL).putInt(KEY_LAST, 0).apply();
+                            setChannels(fResult);
+                            toast(fResult.size() + " kanal yüklendi");
+                            play(0);
+                            showList();
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void showUrlDialog() {
         final EditText input = new EditText(this);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setHint("http://.../liste.m3u");
