@@ -1,0 +1,10 @@
+#EXTM3U
+# ==========================================================
+#  KANAL LİSTESİ
+#  Her kanal iki satır: önce #EXTINF satırı (sonunda kanal adı),
+#  altında yayın linki (m3u8, ts, rtmp, http...).
+#  Kendi linklerinizi aşağıdaki örneğin yerine yazın.
+# ==========================================================
+
+#EXTINF:-1 group-title="Örnek",Test Yayını (Apple örnek HLS)
+https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_4x3/bipbop_4x3_variant.m3u8
