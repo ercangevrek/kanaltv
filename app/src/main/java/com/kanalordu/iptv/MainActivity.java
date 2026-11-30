@@ -7,7 +7,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -27,7 +26,16 @@ import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.VideoView;
+
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.media3.ui.PlayerView;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
@@ -66,7 +74,8 @@ public class MainActivity extends Activity {
     private final Handler handler = new Handler();
     private final List<Channel> channels = new ArrayList<Channel>();
 
-    private VideoView video;
+    private PlayerView playerView;
+    private ExoPlayer player;
     private LinearLayout listPanel;
     private ListView listView;
     private ArrayAdapter<Channel> adapter;
@@ -98,11 +107,24 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.BLACK);
 
-        video = new VideoView(this);
-        FrameLayout.LayoutParams vlp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
-        vlp.gravity = Gravity.CENTER;
-        root.addView(video, vlp);
+        // ExoPlayer (Media3): HLS, MPEG-TS, MP4 vb. yayınları dahili oynatıcıdan daha sağlam oynatır
+        playerView = new PlayerView(this);
+        playerView.setUseController(false);
+        playerView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        playerView.setKeepContentOnPlayerReset(true);
+        playerView.setFocusable(true);
+        root.addView(playerView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setUserAgent("KanalTV/1.0")
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15000)
+                .setReadTimeoutMs(20000);
+        player = new ExoPlayer.Builder(this)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(http))
+                .build();
+        playerView.setPlayer(player);
 
         spinner = new ProgressBar(this);
         spinner.setVisibility(View.GONE);
@@ -208,42 +230,25 @@ public class MainActivity extends Activity {
 
         setContentView(root);
 
-        video.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
+        player.addListener(new Player.Listener() {
             @Override
-            public void onPrepared(MediaPlayer mp) {
-                spinner.setVisibility(View.GONE);
-                retryCount = 0;
-                video.start();
-            }
-        });
-        video.setOnErrorListener(new MediaPlayer.OnErrorListener() {
-            @Override
-            public boolean onError(MediaPlayer mp, int what, int extra) {
-                onStreamProblem("Yayın açılamadı");
-                return true; // sistemin hata penceresini gösterme
-            }
-        });
-        video.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-            @Override
-            public void onCompletion(MediaPlayer mp) {
-                // Canlı yayın koptuysa yeniden bağlan
-                onStreamProblem("Yayın kesildi");
-            }
-        });
-        if (android.os.Build.VERSION.SDK_INT >= 17) {
-            video.setOnInfoListener(new MediaPlayer.OnInfoListener() {
-                @Override
-                public boolean onInfo(MediaPlayer mp, int what, int extra) {
-                    if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
-                        spinner.setVisibility(View.VISIBLE);
-                    } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END
-                            || what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) {
-                        spinner.setVisibility(View.GONE);
-                    }
-                    return false;
+            public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_BUFFERING) {
+                    spinner.setVisibility(View.VISIBLE);
+                } else if (state == Player.STATE_READY) {
+                    spinner.setVisibility(View.GONE);
+                    retryCount = 0;
+                } else if (state == Player.STATE_ENDED) {
+                    // Canlı yayın koptuysa yeniden bağlan
+                    onStreamProblem("Yayın kesildi");
                 }
-            });
-        }
+            }
+
+            @Override
+            public void onPlayerError(PlaybackException error) {
+                onStreamProblem("Yayın açılamadı (" + error.getErrorCodeName() + ")");
+            }
+        });
     }
 
     // ------------------------------------------------------------ Kanal listesi
@@ -340,9 +345,12 @@ public class MainActivity extends Activity {
     private void startStream() {
         if (current < 0 || current >= channels.size()) return;
         spinner.setVisibility(View.VISIBLE);
-        video.stopPlayback();
-        video.setVideoURI(Uri.parse(channels.get(current).url));
-        video.requestFocus();
+        String url = channels.get(current).url;
+        MediaItem.Builder item = new MediaItem.Builder().setUri(Uri.parse(url));
+        if (url.toLowerCase().contains(".m3u8")) item.setMimeType(MimeTypes.APPLICATION_M3U8);
+        player.setMediaItem(item.build());
+        player.prepare();
+        player.setPlayWhenReady(true);
     }
 
     private final Runnable retryRunnable = new Runnable() {
@@ -388,7 +396,7 @@ public class MainActivity extends Activity {
 
     private void hideList() {
         listPanel.setVisibility(View.GONE);
-        video.requestFocus();
+        playerView.requestFocus();
     }
 
     private boolean listVisible() {
@@ -683,13 +691,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (current >= 0 && !video.isPlaying()) startStream();
+        if (current >= 0 && player.getPlaybackState() == Player.STATE_IDLE) startStream();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(retryRunnable);
-        video.stopPlayback();
+        player.stop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        player.release();
     }
 }
