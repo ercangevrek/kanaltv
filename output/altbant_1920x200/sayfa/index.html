@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DEMİRBAŞ alt bant önizlemeleri</title>
-<meta name="claude:search" content="Üç farklı tasarımda 8 saniyelik animasyonlu alt bant (lower third) önizleme videosu. Lüks bir coupe soldan sağa geçerken slogan arkasından açılıyor, en son logo geliyor. Videolar sayfada oynatılıp karşılaştırılıyor.">
+<meta name="claude:search" content="DEMİRBAŞ için 1920x200, 8 saniyelik şeffaf (alpha) animasyonlu alt bant videoları, üç tasarım. Lüks coupe geçiyor, slogan arkasından açılıyor, logo en son geliyor. Dama deseni şeffaf alanı gösteriyor; ProRes 4444 ve WebM alpha dosyalarına indirme bağlantıları var.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -14,39 +14,45 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 header{border-bottom:4px solid var(--y);padding:28px 16px 22px}
 header div,main{max-width:1240px;margin:0 auto}
 h1{font-size:clamp(28px,5vw,46px);line-height:1.05;margin:0 0 10px;font-weight:800}
-p{margin:0;color:var(--mut);max-width:70ch}
-main{padding:24px 16px 48px;display:grid;gap:32px}
+p{margin:0;color:var(--mut);max-width:72ch}
+main{padding:24px 16px 48px;display:grid;gap:28px}
 section{background:var(--card);border-radius:10px;overflow:hidden}
-video{display:block;width:100%;aspect-ratio:16/9;background:#000}
-.t{padding:14px 18px 18px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
+video{display:block;width:100%;aspect-ratio:1920/200;background:#7a7a7a}
+.t{padding:14px 18px 16px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline}
 h2{margin:0;font-size:22px;font-weight:800}
 h2 b{color:var(--y)}
 .s{color:var(--mut);font-size:15px}
-ol{margin:0;padding:0 0 0 20px;color:var(--mut)}
-ol li{margin:2px 0}
-ol b{color:var(--ink)}
+.dl{padding:0 18px 18px;display:flex;flex-wrap:wrap;gap:10px}
+.dl a{display:inline-block;padding:9px 14px;border-radius:6px;background:var(--y);color:#111;font-weight:700;text-decoration:none;font-size:15px}
+.dl a.o{background:transparent;color:var(--ink);border:1px solid #444}
+.dl a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+ul{margin:0;padding:0 0 0 20px;color:var(--mut)}
+ul li{margin:3px 0}
+ul b{color:var(--ink)}
 </style>
 </head>
 <body>
 <header><div>
-<h1>Alt bant: 3 tasarım, 8 saniye</h1>
-<p>Her videoda lüks coupe soldan girip sağdan çıkıyor, slogan arkasından açılıyor, logo en son geliyor. Oynat tuşuna basın; beğendiğiniz harfi söyleyin.</p>
+<h1>Alt bant · şeffaf (alpha) videolar</h1>
+<p>1920×200, 25 fps, 8 saniye. Gri dama deseni şeffaf alandır; kurguya koyduğunuzda orada sizin görüntünüz görünür. Araba geçiyor, slogan arkasından açılıyor, logo en son geliyor.</p>
 </div></header>
 <main>
-<section><video src="a.mp4" poster="a.jpg" controls playsinline preload="metadata"></video>
-<div class="t"><h2><b>A</b> · Klasik Kurumsal</h2><span class="s">Siyah logo paneli + sarı slogan şeridi, sola yaslı</span></div></section>
-<section><video src="b.mp4" poster="b.jpg" controls playsinline preload="metadata"></video>
-<div class="t"><h2><b>B</b> · Tam Genişlik Şerit</h2><span class="s">Kenardan kenara siyah bant, sarı “AL” etiketi</span></div></section>
-<section><video src="c.mp4" poster="c.jpg" controls playsinline preload="metadata"></video>
-<div class="t"><h2><b>C</b> · Dinamik / Hız</h2><span class="s">Büyük at simgesi karosu, italik sarı “O Arabayı AL” bloğu</span></div></section>
+<section><video src="a_klasik_seffaf.mp4" poster="a_klasik_seffaf.jpg" controls loop playsinline preload="metadata"></video>
+<div class="t"><h2><b>A</b> · Klasik Kurumsal</h2><span class="s">Siyah logo paneli + sarı slogan şeridi</span></div>
+<div class="dl"><a href="https://github.com/ercangevrek/kanaltv/raw/claude/intelligent-meitner-hiv8jc/output/altbant_1920x200/altbant_a_klasik.mov" target="_blank" rel="noopener">ProRes 4444 .mov indir</a><a class="o" href="https://github.com/ercangevrek/kanaltv/raw/claude/intelligent-meitner-hiv8jc/output/altbant_1920x200/altbant_a_klasik_alpha.webm" target="_blank" rel="noopener">WebM alpha indir</a></div></section>
+<section><video src="b_genis_seffaf.mp4" poster="b_genis_seffaf.jpg" controls loop playsinline preload="metadata"></video>
+<div class="t"><h2><b>B</b> · Tam Genişlik Şerit</h2><span class="s">Kenardan kenara siyah bant, sarı “AL” etiketi</span></div>
+<div class="dl"><a href="https://github.com/ercangevrek/kanaltv/raw/claude/intelligent-meitner-hiv8jc/output/altbant_1920x200/altbant_b_genis.mov" target="_blank" rel="noopener">ProRes 4444 .mov indir</a><a class="o" href="https://github.com/ercangevrek/kanaltv/raw/claude/intelligent-meitner-hiv8jc/output/altbant_1920x200/altbant_b_genis_alpha.webm" target="_blank" rel="noopener">WebM alpha indir</a></div></section>
+<section><video src="c_dinamik_seffaf.mp4" poster="c_dinamik_seffaf.jpg" controls loop playsinline preload="metadata"></video>
+<div class="t"><h2><b>C</b> · Dinamik / Hız</h2><span class="s">At simgesi karosu, italik sarı “O Arabayı AL” bloğu</span></div>
+<div class="dl"><a href="https://github.com/ercangevrek/kanaltv/raw/claude/intelligent-meitner-hiv8jc/output/altbant_1920x200/altbant_c_dinamik.mov" target="_blank" rel="noopener">ProRes 4444 .mov indir</a><a class="o" href="https://github.com/ercangevrek/kanaltv/raw/claude/intelligent-meitner-hiv8jc/output/altbant_1920x200/altbant_c_dinamik_alpha.webm" target="_blank" rel="noopener">WebM alpha indir</a></div></section>
 <section style="padding:18px">
-<h2 style="margin-bottom:8px">Zamanlama</h2>
-<ol>
-<li><b>0,2–2,6 sn</b> · araba geçiyor, bant ve slogan ardından açılıyor</li>
-<li><b>2,7–3,4 sn</b> · logo geliyor</li>
-<li><b>3,4–7,2 sn</b> · bant ekranda, 4,4 sn’de ışık parlaması</li>
-<li><b>7,2–7,9 sn</b> · bant soldan sağa silinerek çıkıyor</li>
-</ol>
+<h2 style="margin-bottom:8px">Hangi dosya?</h2>
+<ul>
+<li><b>.mov (ProRes 4444)</b> · Premiere, After Effects, DaVinci, Final Cut için. Şeffaflık doğrudan çalışır.</li>
+<li><b>.webm (VP9 alpha)</b> · küçük dosya; web, OBS ve CapCut gibi programlar için.</li>
+<li>Bağlantılar GitHub'da açılır; deponuza giriş yapmış olmanız gerekir.</li>
+</ul>
 </section>
 </main>
 </body>
